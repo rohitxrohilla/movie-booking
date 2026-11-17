@@ -1,0 +1,2 @@
+package com.example.moviebooking.repository; import com.example.moviebooking.entity.BookingSeat; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param; import java.util.*;
+public interface BookingSeatRepository extends JpaRepository<BookingSeat,Long>{@Query("select bs.seat.id from BookingSeat bs where bs.show.id=:showId and bs.booking.status=com.example.moviebooking.entity.Booking.Status.CONFIRMED") Set<Long> findBookedSeatIds(@Param("showId") Long showId); List<BookingSeat> findByBookingId(Long bookingId);}

@@ -1,0 +1,1 @@
+package com.example.moviebooking.dto; import jakarta.validation.constraints.*; import java.util.List; public record BookingRequest(@NotNull Long showId,@NotBlank @Size(max=120) String customerName,@NotBlank @Email String customerEmail,@NotEmpty List<@NotNull Long> seatIds){}

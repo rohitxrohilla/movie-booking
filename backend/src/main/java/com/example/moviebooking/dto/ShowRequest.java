@@ -1,0 +1,1 @@
+package com.example.moviebooking.dto; import jakarta.validation.constraints.*; import java.time.LocalDateTime; import java.math.BigDecimal; public record ShowRequest(@NotNull Long movieId,@NotNull Long theatreId,@NotNull @Future LocalDateTime startTime,@NotNull @DecimalMin("0.01") BigDecimal ticketPrice){}
