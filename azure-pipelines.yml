@@ -2,7 +2,7 @@
 trigger: none
 
 pool:
-  name: Java-Docker-Build-Pool
+  name: java-docker-pool
 
 steps:
   - checkout: none
