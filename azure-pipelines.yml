@@ -1,0 +1,29 @@
+
+trigger: none
+
+pool:
+  name: Java-Docker-Build-Pool
+
+steps:
+  - checkout: none
+
+  - script: |
+      echo "===== Agent Information ====="
+      hostname
+      whoami
+
+      echo "===== Java ====="
+      java -version
+      javac -version
+
+      echo "===== Maven ====="
+      mvn -version
+
+      echo "===== Docker ====="
+      docker --version
+      docker buildx version
+      docker info --format 'Docker Server: {{.ServerVersion}}'
+
+      echo "===== Azure CLI ====="
+      az --version
+    displayName: 'Verify Build VM Environment'
