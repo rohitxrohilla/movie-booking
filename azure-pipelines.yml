@@ -43,20 +43,29 @@ steps:
 
 
 
+
   - task: SSH@0
     displayName: 'Deploy to Runtime VM'
     inputs:
       sshEndpoint: 'chatapp-vm-ssh'
-      runOptions: 'commands'
-      commands: |
+      runOptions: 'inline'
+      interpreterCommand: '/bin/bash'
+      inline: |
         set -e
+
+        echo "Logging in to Azure..."
         az login --identity
+
+        echo "Authenticating with ACR..."
         az acr login --name javamovieapp
 
-        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml config --images
-
+        echo "Pulling images for build $(Build.BuildId)..."
         IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
 
+        echo "Deploying application..."
         IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
 
+        echo "Checking deployment status..."
         docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml ps
+
+        echo "Deployment completed."
