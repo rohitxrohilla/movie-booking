@@ -50,17 +50,13 @@ steps:
       runOptions: 'commands'
       commands: |
         set -e
-
         az login --identity
         az acr login --name javamovieapp
 
-        export IMAGE_TAG=$(Build.BuildId)
+        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml config --images
 
-        docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
+        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
 
-        docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
+        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
 
         docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml ps
-
-
-
