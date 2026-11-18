@@ -1,29 +1,42 @@
 
-trigger: none
+trigger:
+  - main
 
 pool:
   name: java-docker-pool
 
+variables:
+  ACR_LOGIN_SERVER: javamovieapp.azurecr.io
+  IMAGE_TAG: $(Build.BuildId)
+
 steps:
-  - checkout: none
+  - checkout: self
+    displayName: 'Checkout source code'
 
+  # Build Java application and run tests
   - script: |
-      echo "===== Agent Information ====="
-      hostname
-      whoami
+      mvn -B clean package
+    displayName: 'Build and Test Java Application'
+    workingDirectory: backend
 
-      echo "===== Java ====="
-      java -version
-      javac -version
+  # Build Docker images
+  - script: |
+      docker build \
+        -t $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
+        -f backend/Dockerfile backend
 
-      echo "===== Maven ====="
-      mvn -version
+      docker build \
+        -t $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG) \
+        -f frontend/Dockerfile frontend
+    displayName: 'Build Docker Images'
 
-      echo "===== Docker ====="
-      docker --version
-      docker buildx version
-      docker info --format 'Docker Server: {{.ServerVersion}}'
+  # Authenticate and push images
+  - script: |
+      az login --identity
 
-      echo "===== Azure CLI ====="
-      az --version
-    displayName: 'Verify Build VM Environment'
+      az acr login --name javamovieapp
+
+      docker push $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG)
+
+      docker push $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
+    displayName: 'Push Images to ACR'
