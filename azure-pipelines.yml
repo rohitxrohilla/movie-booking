@@ -42,7 +42,6 @@ steps:
     displayName: 'Push Images to ACR'
 
 
- 
   - task: SSH@0
     displayName: 'Deploy to Runtime VM'
     inputs:
@@ -50,11 +49,12 @@ steps:
       runOptions: 'commands'
       commands: |
         set -e
-
-        cd /home/azureuser/java-movie-booking/movie-booking && \
-        az login --identity && \
-        az acr login --name javamovieapp && \
-        IMAGE_TAG=$(Build.BuildId) docker compose pull && \
-        IMAGE_TAG=$(Build.BuildId) docker compose up -d && \
+        cd /home/azureuser/java-movie-booking/movie-booking
+        az login --identity
+        az acr login --name javamovieapp
+        export IMAGE_TAG=$(Build.BuildId)
+        docker compose pull
+        docker compose up -d
         docker compose ps
+
 
