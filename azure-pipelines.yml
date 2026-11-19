@@ -1,4 +1,6 @@
 
+name: Movie Booking CI
+
 trigger:
   - main
 
@@ -30,42 +32,18 @@ steps:
         -f frontend/Dockerfile frontend
     displayName: 'Build Docker Images'
 
-  # Authenticate and push images
+  # Authenticate and push images to ACR
   - script: |
       az login --identity
-
       az acr login --name javamovieapp
 
       docker push $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG)
-
       docker push $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
     displayName: 'Push Images to ACR'
 
-
-
-
-  - task: SSH@0
-    displayName: 'Deploy to Runtime VM'
-    inputs:
-      sshEndpoint: 'chatapp-vm-ssh'
-      runOptions: 'inline'
-      interpreterCommand: '/bin/bash'
-      inline: |
-        set -e
-
-        echo "Logging in to Azure..."
-        az login --identity
-
-        echo "Authenticating with ACR..."
-        az acr login --name javamovieapp
-
-        echo "Pulling images for build $(Build.BuildId)..."
-        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
-
-        echo "Deploying application..."
-        IMAGE_TAG=$(Build.BuildId) docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
-
-        echo "Checking deployment status..."
-        docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml ps
-
-        echo "Deployment completed."
+  # Remove local images after successful push
+  - script: |
+      docker image rm \
+        $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
+        $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
+    displayName: 'Remove Local Docker Images'
