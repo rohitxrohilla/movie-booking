@@ -1,0 +1,45 @@
+
+name: Movie Booking CD
+
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: Movie Booking CI
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  name: java-docker-pool
+
+steps:
+  - task: SSH@0
+    displayName: 'Deploy to Runtime VM'
+    inputs:
+      sshEndpoint: 'chatapp-vm-ssh'
+      runOptions: 'inline'
+      interpreterCommand: '/bin/bash'
+      failOnStdErr: false
+      inline: |
+        set -e
+
+        echo "Logging in to Azure..."
+        az login --identity
+
+        echo "Authenticating with ACR..."
+        az acr login --name javamovieapp
+
+        echo "Pulling images for CI build $(resources.pipeline.ci.runID)..."
+        IMAGE_TAG=$(resources.pipeline.ci.runID) docker compose --progress quiet -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
+
+        echo "Deploying application..."
+        IMAGE_TAG=$(resources.pipeline.ci.runID) docker compose --progress quiet -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
+
+        echo "Checking deployment status..."
+        docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml ps
+
+        echo "Deployment completed."
