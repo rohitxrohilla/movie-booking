@@ -1,6 +1,4 @@
 
-name: Movie Booking CI
-
 trigger:
   - main
 
@@ -11,39 +9,87 @@ variables:
   ACR_LOGIN_SERVER: javamovieapp.azurecr.io
   IMAGE_TAG: $(Build.BuildId)
 
-steps:
-  - checkout: self
-    displayName: 'Checkout source code'
+stages:
 
-  # Build Java application and run tests
-  - script: |
-      mvn -B clean package
-    displayName: 'Build and Test Java Application'
-    workingDirectory: backend
+# ==========================================
+# STAGE 1: CONTINUOUS INTEGRATION
+# ==========================================
+- stage: CI
+  displayName: 'Continuous Integration'
 
-  # Build Docker images
-  - script: |
-      docker build \
-        -t $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
-        -f backend/Dockerfile backend
+  jobs:
+  - job: BuildAndPush
+    displayName: 'Build, Test and Push Images'
 
-      docker build \
-        -t $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG) \
-        -f frontend/Dockerfile frontend
-    displayName: 'Build Docker Images'
+    steps:
+    - checkout: self
 
-  # Authenticate and push images to ACR
-  - script: |
-      az login --identity
-      az acr login --name javamovieapp
+    - script: |
+        mvn -B clean package
+      displayName: 'Build and Test Java Application'
+      workingDirectory: backend
 
-      docker push $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG)
-      docker push $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
-    displayName: 'Push Images to ACR'
+    - script: |
+        docker build \
+          -t $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
+          -f backend/Dockerfile backend
 
-  # Remove local images after successful push
-  - script: |
-      docker image rm \
-        $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
-        $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
-    displayName: 'Remove Local Docker Images'
+        docker build \
+          -t $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG) \
+          -f frontend/Dockerfile frontend
+      displayName: 'Build Docker Images'
+
+    - script: |
+        az login --identity
+        az acr login --name javamovieapp
+
+        docker push $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG)
+        docker push $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
+      displayName: 'Push Images to ACR'
+
+    - script: |
+        docker image rm \
+          $(ACR_LOGIN_SERVER)/movie-booking-backend:$(IMAGE_TAG) \
+          $(ACR_LOGIN_SERVER)/movie-booking-frontend:$(IMAGE_TAG)
+      displayName: 'Remove Local Docker Images'
+
+
+# ==========================================
+# STAGE 2: CONTINUOUS DEPLOYMENT
+# ==========================================
+- stage: CD
+  displayName: 'Continuous Deployment'
+  dependsOn: CI
+  condition: succeeded()
+
+  jobs:
+  - job: Deploy
+    displayName: 'Deploy to Runtime VM'
+
+    steps:
+    - task: SSH@0
+      displayName: 'Deploy Application'
+      inputs:
+        sshEndpoint: 'chatapp-vm-ssh'
+        runOptions: 'inline'
+        interpreterCommand: '/bin/bash'
+        failOnStdErr: false
+        inline: |
+          set -e
+
+          echo "Logging in to Azure..."
+          az login --identity
+
+          echo "Authenticating with ACR..."
+          az acr login --name javamovieapp
+
+          echo "Pulling Docker images..."
+          IMAGE_TAG=$(Build.BuildId) docker compose --progress quiet -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml pull
+
+          echo "Deploying application..."
+          IMAGE_TAG=$(Build.BuildId) docker compose --progress quiet -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml up -d
+
+          echo "Checking deployment status..."
+          docker compose -f /home/azureuser/java-movie-booking/movie-booking/compose.yaml ps
+
+          echo "Deployment completed."
