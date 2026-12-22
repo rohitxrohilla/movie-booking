@@ -1,0 +1,46 @@
+
+name: Self Hosted Runner Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  runner-inspection:
+    name: Inspect Azure VM Runner
+    runs-on: [self-hosted, linux, x64]
+
+    steps:
+      - name: Identify runner machine
+        run: |
+          echo "Hostname:"
+          hostname
+
+          echo "Current user:"
+          whoami
+
+          echo "Current directory:"
+          pwd
+
+      - name: Inspect operating system
+        run: |
+          cat /etc/os-release
+          uname -a
+
+      - name: Inspect resources
+        run: |
+          echo "CPU:"
+          nproc
+
+          echo "Memory:"
+          free -h
+
+          echo "Disk:"
+          df -h
+
+      - name: Verify runner workspace
+        run: |
+          echo "GitHub workspace:"
+          echo "$GITHUB_WORKSPACE"
+
+          echo "Runner temp:"
+          echo "$RUNNER_TEMP"
