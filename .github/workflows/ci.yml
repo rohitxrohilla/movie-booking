@@ -1,0 +1,84 @@
+
+name: Movie Booking CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: movie-booking-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ACR_NAME: ghacprac
+  REGISTRY: ghacprac.azurecr.io
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+
+  test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run Maven tests
+        working-directory: backend
+        run: mvn -B verify
+
+  build-and-push:
+    name: Build and Push Docker Images
+    runs-on: [self-hosted, Linux, X64]
+
+    needs: test
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Azure login using VM Managed Identity
+        run: az login --identity
+
+      - name: Login to ACR
+        run: az acr login --name $ACR_NAME
+
+      - name: Build backend image
+        run: |
+          docker build \
+            -t $REGISTRY/movie-booking-backend:$IMAGE_TAG \
+            -f backend/Dockerfile \
+            backend
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            -t $REGISTRY/movie-booking-frontend:$IMAGE_TAG \
+            -f frontend/Dockerfile \
+            .
+
+      - name: Push backend image
+        run: |
+          docker push $REGISTRY/movie-booking-backend:$IMAGE_TAG
+
+      - name: Push frontend image
+        run: |
+          docker push $REGISTRY/movie-booking-frontend:$IMAGE_TAG
