@@ -127,4 +127,4 @@ The backend reads all DB settings from environment variables. In a Compose netwo
 
 ## Important limitations / next engineering steps
 
-This is a functional learning baseline, not a production ticketing platform. Add authentication/authorization for admin routes, database migrations (Flyway), stronger cancellation locking, rate limiting, email delivery, audit logging, integration tests against MySQL, and observability before public deployment. Theatre `totalSeats` is descriptive; the actual seat inventory is seeded as 40 demo seats and should be managed through a dedicated seat-admin workflow for real theatres.
+This is a functional learning baseline, not a production ticketing platform. Add authentication/authorization for admin routes, database migrations (Flyway), stronger cancellation locking, rate limiting, email delivery, audit logging, integration tests against MySQL, and observability before public deployment. Theatre `totalSeats` is descriptive; the actual seat inventory is seeded as 40 demo seats and should be managed through a dedicated seat-admin workflow for theatres.
