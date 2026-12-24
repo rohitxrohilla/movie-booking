@@ -5,8 +5,8 @@ namespace: movie-booking
 # Container image configuration
 frontend:
   image:
-    repository: moviebooking1.azurecr.io/frontend
-    tag: v1
+    repository: ghacprac.azurecr.io/movie-booking-frontend
+    tag: "859ec7c6c5ef3d90b38a86918edc8bf97d06e7e7"
     pullPolicy: IfNotPresent
 
   replicaCount: 1
@@ -27,8 +27,8 @@ frontend:
 
 backend:
   image:
-    repository: moviebooking1.azurecr.io/backend
-    tag: v1
+    repository: ghacprac.azurecr.io/movie-booking-backend
+    tag: "859ec7c6c5ef3d90b38a86918edc8bf97d06e7e7"
     pullPolicy: IfNotPresent
 
   replicaCount: 1
