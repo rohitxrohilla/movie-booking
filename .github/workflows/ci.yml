@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   ACR_NAME: ghacprac
@@ -82,3 +82,17 @@ jobs:
       - name: Push frontend image
         run: |
           docker push $REGISTRY/movie-booking-frontend:$IMAGE_TAG
+
+      - name: Update Helm image tags
+        run: |
+          sed -i "/^backend:/,/^[^ ]/ s/^    tag:.*/    tag: \"$IMAGE_TAG\"/" helm/movie-booking/values.yaml
+          sed -i "/^frontend:/,/^[^ ]/ s/^    tag:.*/    tag: \"$IMAGE_TAG\"/" helm/movie-booking/values.yaml
+
+      - name: Commit and push Helm changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add helm/movie-booking/values.yaml
+          git commit -m "Update image tags [skip ci]" || echo "No changes"
+          git push origin HEAD:main
